@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Access codes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+:root {
+  --bg: #f3f5f9; --surface: #ffffff; --fg: #161b2e; --muted: #5b6379; --line: #dfe3ec;
+  --accent: #3a4fd8; --accent-fg: #ffffff; --due: #a1480a; --due-bg: #fdecd9; --good: #15803d; --good-bg: #e3f4e8; --danger: #b42318;
+  --font-display: "Space Grotesk", "Inter", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1220; --surface: #171b2e; --fg: #e8ebf6; --muted: #9aa2bd; --line: #2a3050;
+    --accent: #8c9bff; --accent-fg: #0f1220; --due: #f0b27a; --due-bg: #3a2614; --good: #6fd48f; --good-bg: #17301f; --danger: #ff9b90; color-scheme: dark;
+  }
+}
+html { color-scheme: light; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.5;
+  padding-top: calc(24px + env(safe-area-inset-top, 0px)); padding-bottom: calc(48px + env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+h1 { font-family: var(--font-display); font-size: 1.75rem; line-height: 1.15; margin: 0; }
+.sub { margin: 4px 0 0; color: var(--muted); }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.btn { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 7px 12px; font-weight: 500; font-size: 0.875rem; min-height: 36px; text-decoration: none; color: var(--fg); display: inline-flex; align-items: center; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+.btn.danger { color: var(--danger); border-color: var(--danger); }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.field.full { grid-column: 1 / -1; }
+.field label { font-size: 0.8125rem; color: var(--muted); font-weight: 500; }
+.field input { border: 1px solid var(--line); background: var(--bg); border-radius: 8px; padding: 9px 10px; min-height: 40px; width: 100%; }
+.msg { grid-column: 1 / -1; margin: 0; color: var(--danger); font-size: 0.875rem; }
+.newbox { background: var(--good-bg); color: var(--good); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+.newcode { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 1.5rem; font-weight: 700; letter-spacing: 0.04em; overflow-wrap: anywhere; }
+.acts { display: flex; gap: 8px; flex-wrap: wrap; }
+ul.list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.row { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+.rowtop { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.code { font-family: ui-monospace, Menlo, Consolas, monospace; font-weight: 700; overflow-wrap: anywhere; }
+.meta { color: var(--muted); font-size: 0.8125rem; }
+.pill { font-size: 0.75rem; font-weight: 600; padding: 3px 10px; border-radius: 999px; white-space: nowrap; background: var(--bg); color: var(--muted); border: 1px solid var(--line); }
+.pill.due { background: var(--due-bg); color: var(--due); border-color: transparent; }
+.pill.good { background: var(--good-bg); color: var(--good); border-color: transparent; }
+.empty { background: var(--surface); border: 1px dashed var(--line); border-radius: 10px; padding: 20px 16px; color: var(--muted); text-align: center; }
+@media (max-width: 480px) { .panel { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <h1>Access codes</h1>
+    <p class="sub">Make a code for each person. Each code works on one phone.</p>
+  </header>
+
+  <form class="panel" id="loginForm" autocomplete="off">
+    <div class="field full"><label for="secret">Admin secret</label><input id="secret" type="password" required autocomplete="off"></div>
+    <div class="field full"><button class="btn primary" type="submit">Open</button></div>
+    <p class="msg" id="loginMsg" hidden></p>
+  </form>
+
+  <section id="adminPanel" hidden style="display:flex;flex-direction:column;gap:16px">
+    <form class="panel" id="newForm" autocomplete="off">
+      <div class="field"><label for="n-label">Person or tutor name</label><input id="n-label" maxlength="60" required></div>
+      <div class="field"><label for="n-days">Days of access</label><input id="n-days" type="number" min="1" max="3650" value="30" required inputmode="numeric"></div>
+      <div class="field full"><button class="btn primary" type="submit">Create code</button></div>
+      <p class="msg" id="newMsg" hidden></p>
+    </form>
+    <div class="newbox" id="newBox" hidden>
+      <div>New code created</div>
+      <div class="newcode" id="newCode"></div>
+      <div class="acts">
+        <button class="btn" type="button" id="copyBtn">Copy code</button>
+        <a class="btn" id="waBtn" target="_blank" rel="noopener" href="#">Send on WhatsApp</a>
+      </div>
+    </div>
+    <ul class="list" id="list"></ul>
+  </section>
+</main>
+
+<script src="config.js"></script>
+<script>
+(function () {
+  var CFG = window.APP_CONFIG || {};
+  var secret = '';
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function pad(n) { return String(n).padStart(2, '0'); }
+  function iso(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  var MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  function nice(s) { var p = String(s).split('-'); return +p[2] + ' ' + MON[+p[1] - 1] + ' ' + p[0]; }
+
+  function rpc(name, body) {
+    if (!CFG.url || !CFG.key) return Promise.reject(new Error('Fill in url and key in config.js first.'));
+    return fetch(CFG.url.replace(/\/$/, '') + '/rest/v1/rpc/' + name, {
+      method: 'POST', headers: { 'apikey': CFG.key, 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+    }).then(function (r) {
+      return r.text().then(function (t) {
+        var j = null; try { j = t ? JSON.parse(t) : null; } catch (e) {}
+        if (!r.ok) throw new Error((j && j.message) || 'Request failed');
+        return j;
+      });
+    });
+  }
+  function fail(el, e) {
+    el.hidden = false;
+    el.textContent = /not allowed/i.test(e.message) ? 'Wrong admin secret.' : (/Failed to fetch|NetworkError/i.test(e.message) ? 'No internet connection.' : e.message);
+  }
+  function status(c) {
+    var t = iso(new Date());
+    if (!c.active) return ['Switched off', 'due'];
+    if (c.expires_at < t) return ['Expired', 'due'];
+    return c.device_id ? ['In use', 'good'] : ['Not used yet', ''];
+  }
+  function load() {
+    return rpc('admin_list', { p_admin: secret }).then(function (rows) {
+      $('loginForm').hidden = true; $('adminPanel').hidden = false;
+      if (!rows.length) { $('list').innerHTML = '<li class="empty">No codes yet. Create the first one above.</li>'; return; }
+      $('list').innerHTML = rows.map(function (c) {
+        var s = status(c);
+        return '<li class="row"><div class="rowtop"><div><div class="code">' + esc(c.code) + '</div><div>' + esc(c.label || '') + '</div></div><span class="pill ' + s[1] + '">' + s[0] + '</span></div>' +
+          '<div class="meta">Valid until ' + esc(nice(c.expires_at)) + (c.claimed_at ? ' · first used ' + esc(nice(String(c.claimed_at).slice(0, 10))) : '') + '</div>' +
+          '<div class="acts">' +
+          '<button class="btn" type="button" data-act="extend" data-code="' + esc(c.code) + '">Add 30 days</button>' +
+          (c.device_id ? '<button class="btn" type="button" data-act="reset" data-code="' + esc(c.code) + '">Free the phone</button>' : '') +
+          '<button class="btn ' + (c.active ? 'danger' : '') + '" type="button" data-act="toggle" data-on="' + (c.active ? '1' : '0') + '" data-code="' + esc(c.code) + '">' + (c.active ? 'Switch off' : 'Switch on') + '</button>' +
+          '</div></li>';
+      }).join('');
+    });
+  }
+
+  $('loginForm').addEventListener('submit', function (e) {
+    e.preventDefault(); secret = $('secret').value; $('loginMsg').hidden = true;
+    load().catch(function (err) { fail($('loginMsg'), err); });
+  });
+
+  $('newForm').addEventListener('submit', function (e) {
+    e.preventDefault(); $('newMsg').hidden = true;
+    var days = parseInt($('n-days').value, 10) || 30, label = $('n-label').value.trim();
+    rpc('admin_create', { p_admin: secret, p_label: label, p_days: days }).then(function (code) {
+      var until = new Date(); until.setDate(until.getDate() + days);
+      $('newCode').textContent = code; $('newBox').hidden = false;
+      var text = 'Your Fee register access code is ' + code + ' (valid until ' + nice(iso(until)) + '). Open the app and enter this code. It works on one phone.';
+      $('waBtn').href = 'https://wa.me/?text=' + encodeURIComponent(text);
+      $('n-label').value = '';
+      return load();
+    }).catch(function (err) { fail($('newMsg'), err); });
+  });
+
+  $('copyBtn').addEventListener('click', function () {
+    var t = $('newCode').textContent, b = this;
+    function done() { b.textContent = 'Copied'; setTimeout(function () { b.textContent = 'Copy code'; }, 1500); }
+    if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(t).then(done).catch(function () {}); }
+  });
+
+  $('list').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-act]'); if (!b) return;
+    var act = b.getAttribute('data-act'), code = b.getAttribute('data-code');
+    var args = { p_admin: secret, p_code: code, p_active: null, p_reset: false, p_extend: 0 };
+    if (act === 'extend') args.p_extend = 30;
+    if (act === 'reset') args.p_reset = true;
+    if (act === 'toggle') args.p_active = b.getAttribute('data-on') !== '1';
+    rpc('admin_update', args).then(load).catch(function (err) { fail($('newMsg'), err); });
+  });
+})();
+</script>
+</body>
+</html>

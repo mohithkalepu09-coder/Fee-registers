@@ -1,0 +1,329 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Fee register</title>
+<meta name="claude:search" content="A free monthly fee tracker for home tutors and small coaching classes. Add students with their monthly fee, mark who has paid, and send parents a ready-made WhatsApp reminder in English, Hindi or Telugu. Clean ledger-style mobile page with a month switcher and a collected-versus-expected total. Similar to a tuition fee register or fee diary.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: one narrow ledger column. Month total first, student rows next, setup tucked below. */
+:root {
+  --bg: #f3f5f9;
+  --surface: #ffffff;
+  --fg: #161b2e;
+  --muted: #5b6379;
+  --line: #dfe3ec;
+  --accent: #3a4fd8;
+  --accent-fg: #ffffff;
+  --paid: #15803d;
+  --paid-bg: #e3f4e8;
+  --due: #a1480a;
+  --due-bg: #fdecd9;
+  --danger: #b42318;
+  --font-display: "Space Grotesk", "Inter", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", "Noto Sans Telugu", "Noto Sans Devanagari", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1220; --surface: #171b2e; --fg: #e8ebf6; --muted: #9aa2bd; --line: #2a3050;
+    --accent: #8c9bff; --accent-fg: #0f1220; --paid: #6fd48f; --paid-bg: #17301f;
+    --due: #f0b27a; --due-bg: #3a2614; --danger: #ff9b90; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1220; --surface: #171b2e; --fg: #e8ebf6; --muted: #9aa2bd; --line: #2a3050;
+  --accent: #8c9bff; --accent-fg: #0f1220; --paid: #6fd48f; --paid-bg: #17301f;
+  --due: #f0b27a; --due-bg: #3a2614; --danger: #ff9b90; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.5;
+  padding-block: 24px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+h1, h2 { font-family: var(--font-display); text-wrap: balance; margin: 0; }
+h1 { font-size: 1.75rem; line-height: 1.15; }
+h2 { font-size: 1rem; }
+.sub { margin: 4px 0 0; color: var(--muted); }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.btn {
+  border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 7px 12px;
+  font-weight: 500; font-size: 0.875rem; text-decoration: none; color: var(--fg); display: inline-flex; align-items: center; min-height: 36px;
+}
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+.btn.danger { color: var(--danger); border-color: var(--danger); }
+.btn[aria-disabled="true"] { opacity: 0.5; pointer-events: none; }
+
+.monthbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.monthbar .label { font-family: var(--font-display); font-weight: 700; font-size: 1.125rem; }
+.summary { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.sumrow { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.big { font-family: var(--font-display); font-size: 1.75rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.of { color: var(--muted); font-variant-numeric: tabular-nums; }
+.bar { height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; }
+.bar > i { display: block; height: 100%; background: var(--paid); width: 0; transition: width 0.3s; }
+.counts { display: flex; gap: 16px; color: var(--muted); font-size: 0.875rem; flex-wrap: wrap; }
+.counts b { color: var(--fg); font-variant-numeric: tabular-nums; }
+
+.note { background: var(--due-bg); color: var(--due); border-radius: 10px; padding: 10px 12px; display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; font-size: 0.875rem; }
+.note span { min-width: 0; flex: 1 1 200px; }
+
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); }
+.tab { background: none; border: 0; border-bottom: 2px solid transparent; padding: 8px 12px; color: var(--muted); font-weight: 500; }
+.tab[aria-pressed="true"] { color: var(--fg); border-bottom-color: var(--accent); }
+
+ul.list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.row { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; align-items: center; }
+.who { min-width: 0; }
+.who strong { display: block; overflow-wrap: anywhere; }
+.meta { color: var(--muted); font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+.pill { font-size: 0.75rem; font-weight: 600; padding: 3px 10px; border-radius: 999px; white-space: nowrap; }
+.pill.paid { background: var(--paid-bg); color: var(--paid); }
+.pill.due { background: var(--due-bg); color: var(--due); }
+.acts { grid-column: 1 / -1; display: flex; gap: 8px; flex-wrap: wrap; }
+.empty { background: var(--surface); border: 1px dashed var(--line); border-radius: 10px; padding: 20px 16px; color: var(--muted); text-align: center; }
+
+details.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+details.panel > summary { padding: 14px 16px; cursor: pointer; font-family: var(--font-display); font-weight: 700; list-style-position: inside; }
+.panelbody { padding: 0 16px 16px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.field.full { grid-column: 1 / -1; }
+.field label { font-size: 0.8125rem; color: var(--muted); font-weight: 500; }
+.field input, .field select { border: 1px solid var(--line); background: var(--bg); border-radius: 8px; padding: 9px 10px; min-height: 40px; width: 100%; }
+.hint { grid-column: 1 / -1; margin: 0; color: var(--muted); font-size: 0.8125rem; }
+.foot { color: var(--muted); font-size: 0.8125rem; margin: 0; }
+@media (max-width: 480px) { .panelbody { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { .bar > i { transition: none; } }
+</style>
+
+<main class="wrap">
+  <header>
+    <h1>Fee register</h1>
+    <p class="sub" id="tutorLine">Monthly tuition fees, who has paid and who needs a reminder.</p>
+  </header>
+
+  <section class="monthbar" aria-label="Month">
+    <button class="btn" id="prev" type="button" aria-label="Previous month">&larr; Prev</button>
+    <div class="label" id="monthLabel"></div>
+    <button class="btn" id="next" type="button" aria-label="Next month">Next &rarr;</button>
+  </section>
+
+  <section class="summary" aria-live="polite">
+    <div class="sumrow">
+      <div><span class="big" id="collected">₹0</span> <span class="of" id="expected"></span></div>
+    </div>
+    <div class="bar" aria-hidden="true"><i id="barfill"></i></div>
+    <div class="counts"><span><b id="paidCount">0</b> paid</span><span><b id="dueCount">0</b> due</span><span><b id="pendingAmt">₹0</b> pending</span></div>
+  </section>
+
+  <div class="note" id="exampleNote" hidden>
+    <span>These are example students. Clear them, then add your own below.</span>
+    <button class="btn" id="clearExamples" type="button">Clear examples</button>
+  </div>
+
+  <div class="tabs" role="group" aria-label="Filter students">
+    <button class="tab" type="button" data-filter="all" aria-pressed="true">All</button>
+    <button class="tab" type="button" data-filter="due" aria-pressed="false">Due</button>
+    <button class="tab" type="button" data-filter="paid" aria-pressed="false">Paid</button>
+  </div>
+
+  <ul class="list" id="list"></ul>
+
+  <details class="panel" id="addPanel" open>
+    <summary>Add a student</summary>
+    <form class="panelbody" id="addForm" autocomplete="off">
+      <div class="field"><label for="f-name">Student name</label><input id="f-name" required maxlength="60"></div>
+      <div class="field"><label for="f-cls">Class or subject</label><input id="f-cls" maxlength="40" placeholder="Class 9 Maths"></div>
+      <div class="field"><label for="f-phone">Parent WhatsApp number</label><input id="f-phone" inputmode="tel" maxlength="15" placeholder="10-digit number"></div>
+      <div class="field"><label for="f-fee">Monthly fee (₹)</label><input id="f-fee" type="number" min="1" step="1" required inputmode="numeric"></div>
+      <div class="field full"><button class="btn primary" type="submit">Add student</button></div>
+    </form>
+  </details>
+
+  <details class="panel">
+    <summary>Your details and reminder language</summary>
+    <div class="panelbody">
+      <div class="field"><label for="s-tutor">Your name</label><input id="s-tutor" maxlength="40"></div>
+      <div class="field"><label for="s-upi">Your UPI ID</label><input id="s-upi" maxlength="60" placeholder="name@bank" autocapitalize="off"></div>
+      <div class="field full"><label for="s-lang">Reminder message language</label>
+        <select id="s-lang"><option value="en">English</option><option value="hi">हिन्दी (Hindi)</option><option value="te">తెలుగు (Telugu)</option></select>
+      </div>
+      <p class="hint">Remind opens WhatsApp with the message ready to send. If you leave the number blank, WhatsApp lets you pick the contact.</p>
+    </div>
+  </details>
+
+  <p class="foot">Everything is saved on this device only. Clearing browser data will erase it.</p>
+</main>
+
+<script>
+(function () {
+  var KEY = 'fee-register-v1';
+  var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  var today = new Date();
+  function pad(n) { return String(n).padStart(2, '0'); }
+  function ym(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1); }
+  function iso(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function rupee(n) { return '₹' + Number(n || 0).toLocaleString('en-IN'); }
+
+  function seed() {
+    var s = {
+      settings: { tutor: '', upi: '', lang: 'en' },
+      students: [
+        { id: 'e1', name: 'Ravi Teja', cls: 'Class 8 Maths', phone: '', fee: 1200, example: true },
+        { id: 'e2', name: 'Ananya', cls: 'Class 10 Science', phone: '', fee: 1500, example: true },
+        { id: 'e3', name: 'Imran', cls: 'Class 6 English', phone: '', fee: 800, example: true }
+      ],
+      paid: {}
+    };
+    s.paid['e1|' + ym(today)] = iso(today);
+    return s;
+  }
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (raw) { var s = JSON.parse(raw); if (s && s.students && s.settings && s.paid) return s; }
+    } catch (e) {}
+    return seed();
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+
+  var state = load();
+  var view = { month: ym(today), filter: 'all', confirmId: null };
+
+  function monthName(m) { return MONTHS[parseInt(m.slice(5, 7), 10) - 1]; }
+  function shiftMonth(m, delta) {
+    var y = parseInt(m.slice(0, 4), 10), mo = parseInt(m.slice(5, 7), 10) - 1 + delta;
+    y += Math.floor(mo / 12); mo = ((mo % 12) + 12) % 12;
+    return y + '-' + pad(mo + 1);
+  }
+  function paidOn(id) { return state.paid[id + '|' + view.month] || null; }
+  function shortDate(s) { var p = s.split('-'); return parseInt(p[2], 10) + ' ' + MONTHS[parseInt(p[1], 10) - 1].slice(0, 3); }
+
+  function phoneDigits(p) {
+    var d = String(p || '').replace(/\D/g, '');
+    if (d.length === 10) return '91' + d;
+    if (d.length === 11 && d.charAt(0) === '0') return '91' + d.slice(1);
+    return d;
+  }
+  function message(st) {
+    var t = state.settings, mn = monthName(view.month), fee = rupee(st.fee), upi = (t.upi || '').trim(), who = (t.tutor || '').trim();
+    if (t.lang === 'hi') {
+      return 'नमस्ते, ' + st.name + ' की ' + mn + ' की ट्यूशन फीस ' + fee + ' बाकी है।' + (upi ? ' कृपया UPI से ' + upi + ' पर भुगतान करें।' : '') + ' धन्यवाद।' + (who ? ' - ' + who : '');
+    }
+    if (t.lang === 'te') {
+      return 'నమస్కారం, ' + st.name + ' యొక్క ' + mn + ' నెల ట్యూషన్ ఫీజు ' + fee + ' ఇంకా చెల్లించాల్సి ఉంది.' + (upi ? ' దయచేసి UPI ద్వారా ' + upi + ' కు చెల్లించండి.' : '') + ' ధన్యవాదాలు.' + (who ? ' - ' + who : '');
+    }
+    return 'Hello, this is a gentle reminder that ' + st.name + "'s " + mn + ' tuition fee of ' + fee + ' is pending.' + (upi ? ' You can pay by UPI to ' + upi + '.' : '') + ' Thank you.' + (who ? ' - ' + who : '');
+  }
+  function waLink(st) {
+    var d = phoneDigits(st.phone);
+    return 'https://wa.me/' + d + '?text=' + encodeURIComponent(message(st));
+  }
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  function render() {
+    var y = view.month.slice(0, 4);
+    $('monthLabel').textContent = monthName(view.month) + ' ' + y;
+    $('tutorLine').textContent = state.settings.tutor ? state.settings.tutor + "'s tuition fees, who has paid and who needs a reminder." : 'Monthly tuition fees, who has paid and who needs a reminder.';
+
+    var expected = 0, collected = 0, paidN = 0, dueN = 0;
+    state.students.forEach(function (s) {
+      expected += s.fee;
+      if (paidOn(s.id)) { collected += s.fee; paidN++; } else { dueN++; }
+    });
+    $('collected').textContent = rupee(collected);
+    $('expected').textContent = 'collected of ' + rupee(expected);
+    $('paidCount').textContent = paidN;
+    $('dueCount').textContent = dueN;
+    $('pendingAmt').textContent = rupee(expected - collected);
+    $('barfill').style.width = (expected ? Math.round(collected / expected * 100) : 0) + '%';
+    $('exampleNote').hidden = !state.students.some(function (s) { return s.example; });
+
+    Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (b) {
+      b.setAttribute('aria-pressed', b.getAttribute('data-filter') === view.filter ? 'true' : 'false');
+    });
+
+    var rows = state.students.filter(function (s) {
+      var p = !!paidOn(s.id);
+      return view.filter === 'all' || (view.filter === 'paid' ? p : !p);
+    });
+    if (!state.students.length) {
+      $('list').innerHTML = '<li class="empty">No students yet. Add your first student below.</li>';
+      return;
+    }
+    if (!rows.length) {
+      $('list').innerHTML = '<li class="empty">' + (view.filter === 'due' ? 'Everyone has paid for ' : 'No payments yet for ') + esc(monthName(view.month)) + '.</li>';
+      return;
+    }
+    $('list').innerHTML = rows.map(function (s) {
+      var pd = paidOn(s.id);
+      var meta = [s.cls, rupee(s.fee) + ' / month'].filter(Boolean).map(esc).join(' · ');
+      var pill = pd ? '<span class="pill paid">Paid ' + esc(shortDate(pd)) + '</span>' : '<span class="pill due">Due</span>';
+      var acts = pd
+        ? '<button class="btn" type="button" data-act="undo" data-id="' + esc(s.id) + '">Undo paid</button>'
+        : '<button class="btn primary" type="button" data-act="paid" data-id="' + esc(s.id) + '">Mark paid</button>' +
+          '<a class="btn" target="_blank" rel="noopener" href="' + esc(waLink(s)) + '">Remind on WhatsApp</a>';
+      var del = view.confirmId === s.id
+        ? '<button class="btn danger" type="button" data-act="del" data-id="' + esc(s.id) + '">Tap again to remove</button>'
+        : '<button class="btn" type="button" data-act="del" data-id="' + esc(s.id) + '">Remove</button>';
+      return '<li class="row"><div class="who"><strong>' + esc(s.name) + '</strong><span class="meta">' + meta + '</span></div>' + pill +
+        '<div class="acts">' + acts + del + '</div></li>';
+    }).join('');
+  }
+
+  $('prev').addEventListener('click', function () { view.month = shiftMonth(view.month, -1); view.confirmId = null; render(); });
+  $('next').addEventListener('click', function () { view.month = shiftMonth(view.month, 1); view.confirmId = null; render(); });
+  Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (b) {
+    b.addEventListener('click', function () { view.filter = b.getAttribute('data-filter'); view.confirmId = null; render(); });
+  });
+
+  $('list').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-act]');
+    if (!b) return;
+    var id = b.getAttribute('data-id'), act = b.getAttribute('data-act');
+    if (act === 'paid') { state.paid[id + '|' + view.month] = iso(new Date()); view.confirmId = null; }
+    else if (act === 'undo') { delete state.paid[id + '|' + view.month]; view.confirmId = null; }
+    else if (act === 'del') {
+      if (view.confirmId !== id) { view.confirmId = id; render(); return; }
+      state.students = state.students.filter(function (s) { return s.id !== id; });
+      Object.keys(state.paid).forEach(function (k) { if (k.indexOf(id + '|') === 0) delete state.paid[k]; });
+      view.confirmId = null;
+    }
+    save(); render();
+  });
+
+  $('clearExamples').addEventListener('click', function () {
+    var gone = state.students.filter(function (s) { return s.example; }).map(function (s) { return s.id; });
+    state.students = state.students.filter(function (s) { return !s.example; });
+    Object.keys(state.paid).forEach(function (k) { if (gone.indexOf(k.split('|')[0]) !== -1) delete state.paid[k]; });
+    save(); render();
+    $('f-name').focus();
+  });
+
+  $('addForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var name = $('f-name').value.trim(), fee = parseInt($('f-fee').value, 10);
+    if (!name || !(fee > 0)) return;
+    state.students.push({ id: 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name: name, cls: $('f-cls').value.trim(), phone: $('f-phone').value.trim(), fee: fee });
+    save(); $('addForm').reset(); render();
+    $('f-name').focus();
+  });
+
+  $('s-tutor').value = state.settings.tutor || '';
+  $('s-upi').value = state.settings.upi || '';
+  $('s-lang').value = state.settings.lang || 'en';
+  $('s-tutor').addEventListener('input', function () { state.settings.tutor = this.value; save(); render(); });
+  $('s-upi').addEventListener('input', function () { state.settings.upi = this.value; save(); render(); });
+  $('s-lang').addEventListener('change', function () { state.settings.lang = this.value; save(); render(); });
+
+  render();
+})();
+</script>
+
+</body></html>
